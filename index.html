@@ -1,39 +1,780 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Katzenliebhaber</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="script.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS2 CASES — Case Opening (Play-Money)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0c10; --panel:#141820; --panel-2:#1b202a; --line:#282f3b;
+    --text:#eef0f4; --text-dim:#7c8598;
+    --orange:#ff7a1a; --blue:#37b6ff; --gold:#ffd84d;
+    --c-consumer:#9aa4b2; --c-industrial:#5aa8ff; --c-milspec:#4e6bff;
+    --c-restricted:#9b4dff; --c-classified:#e64df0; --c-covert:#ff4d5e; --c-gold:#ffd84d;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 10% -10%, rgba(255,122,26,0.10), transparent 60%),
+      radial-gradient(ellipse 900px 500px at 100% 0%, rgba(55,182,255,0.10), transparent 55%),
+      radial-gradient(ellipse 1200px 800px at 50% 120%, rgba(155,77,255,0.07), transparent 60%),
+      var(--bg);
+    color:var(--text); font-family:'Rajdhani',sans-serif; min-height:100vh;
+  }
+  ::selection{background:var(--orange); color:#1a0d00;}
+  .noise-line{position:fixed; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg, var(--orange), var(--gold), var(--blue), var(--c-classified), var(--orange));
+    background-size:300% 100%; animation:scan 7s linear infinite; z-index:80;}
+  @keyframes scan{0%{background-position:0% 0;}100%{background-position:300% 0;}}
+
+  /* Schwebende Hintergrund-Partikel */
+  .particles{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;}
+  .particle{position:absolute; border-radius:50%; opacity:0; animation:drift linear infinite;}
+  @keyframes drift{
+    0%{transform:translateY(0) translateX(0); opacity:0;}
+    8%{opacity:.55;}
+    92%{opacity:.4;}
+    100%{transform:translateY(-110vh) translateX(var(--dx,20px)); opacity:0;}
+  }
+  @keyframes fadeInUp{
+    0%{opacity:0; transform:translateY(16px);}
+    100%{opacity:1; transform:translateY(0);}
+  }
+  @keyframes popScale{
+    0%{opacity:0; transform:scale(.85);}
+    100%{opacity:1; transform:scale(1);}
+  }
+  @keyframes flashGold{
+    0%{text-shadow:0 0 0 rgba(255,216,77,0);}
+    35%{text-shadow:0 0 16px rgba(255,216,77,0.9);}
+    100%{text-shadow:0 0 0 rgba(255,216,77,0);}
+  }
+  @keyframes borderSpin{ to{ --a:360deg; } }
+  @property --a{ syntax:'<angle>'; inherits:false; initial-value:0deg; }
+
+  /* ---------------- Header ---------------- */
+  header{
+    position:relative; z-index:1;
+    padding:26px 6vw; border-bottom:1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{width:38px; height:38px;}
+  h1{font-family:'Orbitron',sans-serif; font-weight:800; font-size:clamp(20px,3vw,28px);
+     letter-spacing:1px; margin:0; text-transform:uppercase; line-height:1;}
+  h1 span{background:linear-gradient(90deg, var(--orange), var(--gold));
+     -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .header-right{display:flex; align-items:center; gap:12px;}
+  .balance{
+    display:flex; align-items:center; gap:10px;
+    background:linear-gradient(180deg, var(--panel-2), var(--panel));
+    border:1px solid var(--line); border-radius:30px; padding:8px 20px 8px 10px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .balance svg{width:28px;height:28px;}
+  .balance b{font-family:'JetBrains Mono',monospace; font-size:19px; color:var(--gold); letter-spacing:.5px;}
+  .balance small{color:var(--text-dim); font-size:10px; letter-spacing:1.5px; margin-left:4px;}
+  .reset-link{
+    font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-dim);
+    background:none; border:1px solid var(--line); border-radius:14px; padding:6px 12px; cursor:pointer;
+    transition:.15s;
+  }
+  .reset-link:hover{color:var(--text); border-color:var(--orange);}
+
+  /* ---------------- Stats bar ---------------- */
+  .stats-bar{
+    position:relative; z-index:1;
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:1px;
+    background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden;
+    margin:24px 6vw 0;
+  }
+  .stat-cell{background:var(--panel); padding:14px 18px;}
+  .stat-cell .label{font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:1.5px;
+    text-transform:uppercase; color:var(--text-dim);}
+  .stat-cell .value{font-family:'Orbitron',sans-serif; font-size:20px; font-weight:600; margin-top:4px; transition:color .2s;}
+  .stat-cell .value.flash{animation:flashGold .9s ease;}
+
+  main{padding:32px 6vw 80px; position:relative; z-index:1;}
+
+  .section-title{
+    font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:2px; text-transform:uppercase;
+    color:var(--orange); margin:0 0 16px; display:flex; align-items:center; gap:8px;
+  }
+  .section-title::before{content:"//"; color:#3d4453;}
+
+  /* ---------------- Case grid ---------------- */
+  .case-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:18px; margin-bottom:44px;}
+  .case-card{
+    position:relative; border-radius:12px; padding:20px; cursor:pointer; overflow:hidden;
+    background:linear-gradient(160deg, var(--panel-2), var(--panel));
+    border:1px solid var(--line);
+    transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;
+    animation:fadeInUp .5s ease both;
+    animation-delay:calc(var(--i, 0) * 60ms);
+    transform-style:preserve-3d; will-change:transform;
+  }
+  .case-card.active{
+    border-color:transparent;
+    background:
+      linear-gradient(160deg, var(--panel-2), var(--panel)) padding-box,
+      conic-gradient(from var(--a,0deg), var(--case-color,var(--orange)), transparent 30%, var(--case-color,var(--orange)) 70%, transparent) border-box;
+    border:2px solid transparent;
+    animation:fadeInUp .5s ease both, borderSpin 3s linear infinite;
+    box-shadow:0 10px 34px -12px var(--case-color, var(--orange));
+  }
+  .case-card::before{
+    content:""; position:absolute; inset:0; opacity:.14; pointer-events:none;
+    background:radial-gradient(circle at 50% 0%, var(--case-color, var(--orange)), transparent 65%);
+  }
+  .case-card:hover{transform:translateY(-6px) scale(1.015); border-color:var(--case-color, var(--orange));
+    box-shadow:0 14px 34px -12px var(--case-color, var(--orange));}
+  .case-icon{width:92px; height:92px; position:relative; z-index:1;}
+  .case-name{font-weight:700; font-size:16px; position:relative; z-index:1;}
+  .case-price{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--gold); position:relative; z-index:1;}
+  .case-tag{
+    font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--case-color, var(--orange)); position:relative; z-index:1;
+  }
+
+  /* ---------------- Opener ---------------- */
+  .opener{
+    position:relative; border-radius:12px; padding:26px; margin-bottom:44px; overflow:hidden;
+    background:linear-gradient(180deg, var(--panel-2), var(--panel));
+    border:1px solid var(--line);
+  }
+  .opener::before{
+    content:""; position:absolute; inset:0; opacity:.10; pointer-events:none;
+    background:radial-gradient(circle at 15% 0%, var(--case-color, var(--orange)), transparent 55%);
+  }
+  .opener-head{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;
+    margin-bottom:20px; position:relative; z-index:1;}
+  .opener-head h2{margin:0; font-family:'Orbitron',sans-serif; font-size:19px; text-transform:uppercase; letter-spacing:.5px;}
+  .opener-head .price-tag{font-family:'JetBrains Mono',monospace; color:var(--gold); font-size:13px; margin-top:4px;}
+  .open-btn{
+    font-family:'Rajdhani',sans-serif; font-weight:700; text-transform:uppercase; letter-spacing:1px;
+    font-size:16px; padding:14px 34px; border-radius:6px; border:none; cursor:pointer;
+    background:linear-gradient(90deg, var(--orange), #ff9a4d); color:#1a0d00;
+    transition:filter .12s, transform .12s; box-shadow:0 6px 20px -6px rgba(255,122,26,0.6);
+  }
+  .open-btn:hover{filter:brightness(1.1);}
+  .open-btn:active{transform:scale(.96);}
+  .open-btn:disabled{background:#333844; color:var(--text-dim); cursor:not-allowed; box-shadow:none;}
+
+  .spinner-frame{
+    position:relative; height:168px; overflow:hidden; border-radius:8px;
+    background:#0b0d12; border:1px solid var(--line); z-index:1;
+    box-shadow:inset 0 0 40px rgba(0,0,0,0.5);
+    transition:box-shadow .4s ease;
+  }
+  .spinner-frame.pulse-legendary{box-shadow:inset 0 0 40px rgba(0,0,0,0.5), 0 0 55px -5px var(--gold);}
+  .spinner-frame::before, .spinner-frame::after{
+    content:""; position:absolute; top:0; bottom:0; width:70px; z-index:3; pointer-events:none;
+  }
+  .spinner-frame::before{left:0; background:linear-gradient(90deg, #0b0d12, transparent);}
+  .spinner-frame::after{right:0; background:linear-gradient(270deg, #0b0d12, transparent);}
+  .spinner-marker{
+    position:absolute; left:50%; top:0; bottom:0; width:3px; z-index:4;
+    background:linear-gradient(180deg, transparent, var(--orange), transparent);
+    box-shadow:0 0 14px var(--orange);
+    animation:markerPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes markerPulse{
+    0%,100%{opacity:.7; box-shadow:0 0 10px var(--orange);}
+    50%{opacity:1; box-shadow:0 0 22px var(--orange);}
+  }
+  .open-btn{
+    position:relative; overflow:hidden;
+    font-family:'Rajdhani',sans-serif; font-weight:700; text-transform:uppercase; letter-spacing:1px;
+    font-size:16px; padding:14px 34px; border-radius:6px; border:none; cursor:pointer;
+    background:linear-gradient(90deg, var(--orange), #ff9a4d); color:#1a0d00;
+    transition:filter .12s, transform .12s; box-shadow:0 6px 20px -6px rgba(255,122,26,0.6);
+  }
+  .ripple{
+    position:absolute; border-radius:50%; background:rgba(255,255,255,0.55);
+    transform:scale(0); animation:rippleAnim .55s ease-out forwards; pointer-events:none;
+  }
+  @keyframes rippleAnim{ to{ transform:scale(1); opacity:0; } }
+  .spinner-track{position:absolute; top:0; left:0; height:100%; display:flex; align-items:center; will-change:transform;}
+  .spin-item{
+    width:130px; height:130px; margin:0 7px; border-radius:8px; flex-shrink:0; position:relative; overflow:hidden;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    border:2px solid var(--item-color, var(--line));
+    background:linear-gradient(160deg, color-mix(in srgb, var(--item-color, #333) 16%, #12151b), #12151b);
+  }
+  .spin-item::after{
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.16) 48%, transparent 66%);
+    background-size:250% 250%; animation:shine 3.2s linear infinite;
+  }
+  @keyframes shine{0%{background-position:120% 0;}100%{background-position:-40% 0;}}
+  .spin-item svg{width:58px;height:58px; position:relative; z-index:1;}
+  .spin-item .n{font-size:10px; font-family:'JetBrains Mono',monospace; text-align:center; padding:0 4px; color:var(--text-dim); position:relative; z-index:1;}
+
+  .odds-table{margin-top:22px; display:flex; flex-direction:column; gap:7px; position:relative; z-index:1;}
+  .odds-row{display:flex; align-items:center; gap:10px; font-family:'JetBrains Mono',monospace; font-size:12px;}
+  .odds-bar-wrap{flex:1; height:6px; background:#1b1f27; border-radius:4px; overflow:hidden;}
+  .odds-bar{height:100%; border-radius:4px;}
+  .odds-swatch{width:10px; height:10px; border-radius:2px; flex-shrink:0;}
+  .odds-name{width:150px; color:var(--text-dim); flex-shrink:0;}
+  .odds-pct{width:48px; text-align:right; color:var(--text); flex-shrink:0;}
+
+  .result-banner{
+    margin-top:18px; padding:16px 20px; border-radius:8px; display:none; position:relative;
+    align-items:center; gap:16px; border:1px solid var(--line); z-index:1; overflow:hidden;
+    background:linear-gradient(160deg, var(--panel-2), var(--panel));
+  }
+  .result-banner.show{display:flex; animation:popin .35s cubic-bezier(.2,1.4,.4,1);}
+  @keyframes popin{0%{transform:scale(.9); opacity:0;} 100%{transform:scale(1); opacity:1;}}
+  .result-banner svg{width:52px; height:52px; flex-shrink:0; position:relative; z-index:1;}
+  .result-banner .rb-title{font-weight:700; font-size:18px; position:relative; z-index:1;}
+  .result-banner .rb-rarity{font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:1px; text-transform:uppercase; position:relative; z-index:1;}
+  .spark{position:absolute; border-radius:50%; pointer-events:none;}
+
+  /* ---------------- Inventory ---------------- */
+  .inventory{border-radius:12px; padding:24px;
+    background:linear-gradient(180deg, var(--panel-2), var(--panel)); border:1px solid var(--line);}
+  .inv-head{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;}
+  .inv-total{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-dim);}
+  .inv-total b{color:var(--gold);}
+  .sell-all-btn{
+    font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.5px; color:var(--text-dim);
+    background:none; border:1px solid var(--line); border-radius:14px; padding:6px 14px; cursor:pointer;
+  }
+  .sell-all-btn:hover{color:var(--text); border-color:var(--orange);}
+  .inv-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px; margin-top:18px;}
+  .inv-item{
+    position:relative; border-radius:8px; padding:14px 10px; text-align:center; overflow:hidden;
+    background:linear-gradient(160deg, color-mix(in srgb, var(--item-color, #333) 14%, #171b22), #12151b);
+    border:1px solid var(--item-color, var(--line));
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    animation:popScale .35s cubic-bezier(.2,1.3,.4,1) both;
+    animation-delay:calc(var(--i, 0) * 40ms);
+    transition:transform .15s ease;
+  }
+  .inv-item:hover{transform:translateY(-3px);}
+  .inv-item svg{width:46px;height:46px;}
+  .inv-item .n{font-size:12px; font-weight:600;}
+  .inv-item .v{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--gold);}
+  .sell-btn{
+    margin-top:4px; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:1px;
+    background:none; border:1px solid var(--line); color:var(--text-dim); border-radius:12px;
+    padding:4px 10px; cursor:pointer;
+  }
+  .sell-btn:hover{color:var(--text); border-color:var(--orange);}
+  .empty-note{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-dim);}
+
+  footer{padding:22px 6vw 40px; border-top:1px solid var(--line); font-family:'JetBrains Mono',monospace;
+    font-size:11px; color:var(--text-dim); line-height:1.7;}
+  footer b{color:var(--text);}
+
+  @media (max-width:640px){ .opener-head{flex-direction:column; align-items:flex-start;} .odds-name{width:110px;} }
+</style>
 </head>
 <body>
-    <h1 style="color:aqua">Test</h1>
-    <p id="dieter">hallo</p>
+<div class="noise-line"></div>
+<div class="particles" id="particles"></div>
 
+<header>
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="8" width="32" height="26" rx="4" fill="#161a22" stroke="#ff7a1a" stroke-width="2"/>
+      <rect x="4" y="8" width="32" height="7" fill="#ff7a1a" opacity=".3"/>
+      <circle cx="20" cy="23" r="7" stroke="#ff7a1a" stroke-width="2"/>
+      <path d="M16.5 23l2.5 2.5L24 20" stroke="#ff7a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h1>CS2<span>CASES</span></h1>
+  </div>
+  <div class="header-right">
+    <div class="balance">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="10" fill="#ffd84d"/>
+        <circle cx="12" cy="12" r="10" stroke="#a97f00" stroke-width="1.2"/>
+        <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#a97f00" font-family="JetBrains Mono, monospace">C</text>
+      </svg>
+      <b id="balance-val">0</b><small>COINS</small>
+    </div>
+    <button class="reset-link" id="reset-btn">Reset</button>
+  </div>
+</header>
 
+<div class="stats-bar">
+  <div class="stat-cell"><div class="label">Cases geöffnet</div><div class="value" id="stat-opened">0</div></div>
+  <div class="stat-cell"><div class="label">Bester Drop</div><div class="value" id="stat-best">—</div></div>
+  <div class="stat-cell"><div class="label">Inventarwert</div><div class="value" id="stat-invval">0</div></div>
+  <div class="stat-cell"><div class="label">Gesamt gewonnen</div><div class="value" id="stat-totalwon">0</div></div>
+</div>
 
-    <img id="katze" src="pexels-wojciech-kumpicki-1084687-2071882.jpg" alt="Bild Von einer Katze">
+<main>
+  <div class="section-title" style="margin-top:36px;">Cases auswählen</div>
+  <div class="case-grid" id="case-grid"></div>
 
+  <div class="opener" id="opener">
+    <div class="opener-head">
+      <div>
+        <h2 id="opener-title">—</h2>
+        <div class="price-tag" id="opener-price"></div>
+      </div>
+      <button class="open-btn" id="open-btn">Case öffnen</button>
+    </div>
 
+    <div class="spinner-frame" id="spinner-frame">
+      <div class="spinner-marker"></div>
+      <div class="spinner-track" id="spinner-track"></div>
+    </div>
 
-    <a href="https://www.mcdonalds.com/de/de-de.html">McDonalds</a>
+    <div class="result-banner" id="result-banner"></div>
 
-    <a href="subseite.html">subseite</a>
-    
-    <form>
-        <label for="alter">Alter</label>
-        <input type="number" id="alter">
-        <input type="text">
+    <div class="section-title" style="margin-top:24px;">Drop-Wahrscheinlichkeiten</div>
+    <div class="odds-table" id="odds-table"></div>
+  </div>
 
-        <input type="number" id="zahl1">
-        <input type="number" id="zahl2">
+  <div class="inventory">
+    <div class="inv-head">
+      <div class="section-title" style="margin:0;">Inventar</div>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <div class="inv-total">Gesamtwert: <b id="inv-total-val">0</b> Coins</div>
+        <button class="sell-all-btn" id="sell-all-btn">Alles verkaufen</button>
+      </div>
+    </div>
+    <div class="inv-grid" id="inv-grid"></div>
+  </div>
+</main>
 
-        <button type="button" onclick="rechner()">Klick mich</button>
+<footer>
+  <b>Nur zur Unterhaltung.</b> Alle Coins, Cases und Skins sind fiktiv und rein virtuell — es gibt keine echten Ein- oder Auszahlungen, keine Verbindung zu echtem Geld oder echten CS2-Items. Die Drop-Chancen sind frei gewählt und dienen nur der Demonstration.<br>
+  Falls dich echtes Skin-/Glücksspiel im Alltag belastet: In Deutschland hilft die BZgA-Beratung unter 0800 1 372 700 (kostenlos, anonym).
+</footer>
 
-        <p id="ergebnis"></p>
-    </form>
+<script>
+/* ---------- Rarity-System ---------- */
+const RARITIES = [
+  {id:"consumer",    name:"Consumer Grade",     color:"var(--c-consumer)",   weight:38,   valueRange:[5,20]},
+  {id:"industrial",  name:"Industrial Grade",   color:"var(--c-industrial)", weight:29,   valueRange:[20,55]},
+  {id:"milspec",     name:"Mil-Spec",           color:"var(--c-milspec)",    weight:21,   valueRange:[55,150]},
+  {id:"restricted",  name:"Restricted",         color:"var(--c-restricted)", weight:8,    valueRange:[180,450]},
+  {id:"classified",  name:"Classified",         color:"var(--c-classified)", weight:2.7,  valueRange:[550,1400]},
+  {id:"covert",      name:"Covert",             color:"var(--c-covert)",     weight:0.9,  valueRange:[2200,6000]},
+  {id:"gold",        name:"Sonderitem (Messer)",color:"var(--c-gold)",       weight:0.4,  valueRange:[9000,25000]},
+];
+function rarityColorRaw(id){
+  return {consumer:"#9aa4b2",industrial:"#5aa8ff",milspec:"#4e6bff",restricted:"#9b4dff",classified:"#e64df0",covert:"#ff4d5e",gold:"#ffd84d"}[id];
+}
 
+function weaponIcon(color){
+  return `<svg viewBox="0 0 32 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="7" width="18" height="2.4" fill="${color}"/>
+    <path d="M18 5h5v6h-5z" fill="${color}"/>
+    <rect x="5" y="9.4" width="3" height="5" fill="${color}"/>
+    <rect x="22" y="6.5" width="7" height="3" fill="${color}"/>
+  </svg>`;
+}
+function pistolIcon(color){
+  return `<svg viewBox="0 0 32 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="7" width="16" height="2.4" fill="${color}"/>
+    <path d="M18 5h6v5h-6z" fill="${color}"/>
+    <rect x="9" y="9.4" width="4" height="6" fill="${color}"/>
+  </svg>`;
+}
+function knifeIcon(color){
+  return `<svg viewBox="0 0 32 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M2 12l17-9.5 3 2.2-15 9.3z" fill="${color}"/>
+    <rect x="20" y="4" width="10" height="3.2" rx="1.6" fill="${color}"/>
+  </svg>`;
+}
 
+function makeItem(weapon, pattern, rarity, iconFn){
+  const r = RARITIES.find(x => x.id === rarity);
+  const value = Math.floor(r.valueRange[0] + Math.random()*(r.valueRange[1]-r.valueRange[0]));
+  const color = rarityColorRaw(r.id);
+  return { name:`${weapon} | ${pattern}`, rarity:r.id, color, value, icon:(iconFn||weaponIcon)(color) };
+}
+
+/* ---------- 5 thematische Cases, jeweils eigener Pool ---------- */
+function pool(defs){
+  const out = {};
+  for(const rarity in defs){
+    out[rarity] = defs[rarity].map(([w,p,fn]) => makeItem(w,p,rarity,fn));
+  }
+  return out;
+}
+
+const CASES = [
+  { id:"ember", name:"Ember Case", price:120, color:"#ff7a1a", tag:"Standard-Case",
+    pool: pool({
+      consumer:[["P250","Sandglow"],["Nova","Rust Coat"],["MP9","Static"]],
+      industrial:[["Glock-18","Aero"],["MAC-10","Nightfall"]],
+      milspec:[["AK-47","Vortex"],["M4A4","Frostbyte"],["UMP-45","Circuit"]],
+      restricted:[["Desert Eagle","Golden Hour"],["Five-SeveN","Neon Rain"]],
+      classified:[["AK-47","Serpent's Kiss"],["M4A1-S","Nebula Shift"]],
+      covert:[["AWP","Emberglass"],["AK-47","Phantom Ember"]],
+      gold:[["Karambit","Void",knifeIcon],["Bayonet","Ashwood",knifeIcon]],
+    })
+  },
+  { id:"glacier", name:"Glacier Case", price:250, color:"#37b6ff", tag:"Frost-Kollektion",
+    pool: pool({
+      consumer:[["MP7","Icebound"],["Nova","Chill Cast"],["P250","Frostline"]],
+      industrial:[["USP-S","Glacier Veil"],["MAC-10","Cyanwave"]],
+      milspec:[["M4A1-S","Blue Steel"],["Galil AR","Coldsnap"],["FAMAS","Meltwater"]],
+      restricted:[["AWP","Cryo Bloom"],["Tec-9","Iceberg"]],
+      classified:[["M4A4","Absolute Zero"],["USP-S","Polar Fang"]],
+      covert:[["AK-47","Winterreach"],["AWP","Deep Freeze"]],
+      gold:[["Butterfly Knife","Aurora",knifeIcon],["Flip Knife","Glacial Edge",knifeIcon]],
+    })
+  },
+  { id:"void", name:"Void Case", price:400, color:"#9b4dff", tag:"Premium-Case",
+    pool: pool({
+      consumer:[["Glock-18","Nightshade"],["MP9","Umbral"],["Nova","Dark Matter"]],
+      industrial:[["P90","Voidwake"],["Five-SeveN","Eclipse"]],
+      milspec:[["AK-47","Starfall"],["M4A4","Cosmic Drift"],["SG 553","Nebulon"]],
+      restricted:[["AWP","Event Horizon"],["Desert Eagle","Singularity"]],
+      classified:[["AK-47","Voidwalker"],["M4A1-S","Astral Bloom"]],
+      covert:[["AWP","Dark Nova"],["AK-47","Obsidian Rift"]],
+      gold:[["Karambit","Nebula",knifeIcon],["Talon Knife","Starforged",knifeIcon]],
+    })
+  },
+  { id:"phoenix", name:"Phoenix Case", price:600, color:"#ff4d5e", tag:"Elite-Case",
+    pool: pool({
+      consumer:[["Dual Berettas","Ashfall"],["P250","Cinderline"],["MP9","Blaze Static"]],
+      industrial:[["MAC-10","Firewire"],["UMP-45","Scorchmark"]],
+      milspec:[["M4A4","Solar Wing"],["AK-47","Cinderfang"],["Galil AR","Firestorm"]],
+      restricted:[["AWP","Phoenix Rise"],["Desert Eagle","Molten Core"]],
+      classified:[["AK-47","Firebird"],["M4A1-S","Emberwing"]],
+      covert:[["AWP","Phoenix Ember"],["AK-47","Inferno Wing"]],
+      gold:[["Karambit","Phoenix Flame",knifeIcon],["M9 Bayonet","Rebirth",knifeIcon]],
+    })
+  },
+  { id:"toxic", name:"Toxic Case", price:900, color:"#7dff4d", tag:"Rare-Case",
+    pool: pool({
+      consumer:[["P250","Biotoxin"],["Nova","Slime Coat"],["Glock-18","Venomtrace"]],
+      industrial:[["MAC-10","Radglow"],["MP7","Toxic Bloom"]],
+      milspec:[["M4A4","Hazard Wave"],["AK-47","Chembloom"],["FAMAS","Sporeline"]],
+      restricted:[["AWP","Venom Strike"],["Tec-9","Radioactive"]],
+      classified:[["AK-47","Plaguebringer"],["M4A1-S","Contaminant"]],
+      covert:[["AWP","Toxic Bloom Elite"],["AK-47","Hazard Fang"]],
+      gold:[["Butterfly Knife","Biohazard",knifeIcon],["Karambit","Radiant Toxin",knifeIcon]],
+    })
+  },
+];
+
+/* ---------- State ---------- */
+const BAL_KEY="cs2cases_balance_v2", INV_KEY="cs2cases_inventory_v2", STAT_KEY="cs2cases_stats_v2";
+let balance = parseInt(localStorage.getItem(BAL_KEY) ?? "10000", 10);
+let inventory = JSON.parse(localStorage.getItem(INV_KEY) ?? "[]");
+let stats = JSON.parse(localStorage.getItem(STAT_KEY) ?? '{"opened":0,"best":null,"totalWon":0}');
+let activeCase = CASES[0];
+let spinning = false;
+
+function saveState(){
+  localStorage.setItem(BAL_KEY, String(balance));
+  localStorage.setItem(INV_KEY, JSON.stringify(inventory));
+  localStorage.setItem(STAT_KEY, JSON.stringify(stats));
+}
+function fmt(n){ return Math.round(n).toLocaleString('de-DE'); }
+
+/* ---------- Weiche Zahlen-Animation ---------- */
+function animateNumber(el, to, opts={}){
+  const from = parseInt((el.dataset.val || '0').replace(/\D/g,'')) || 0;
+  to = Math.round(to);
+  el.dataset.val = to;
+  if(from === to){ el.textContent = fmt(to); return; }
+  const dur = 500, start = performance.now();
+  function step(now){
+    const p = Math.min(1, (now-start)/dur);
+    const eased = 1 - Math.pow(1-p, 3);
+    el.textContent = fmt(from + (to-from)*eased);
+    if(p < 1) requestAnimationFrame(step);
+    else if(opts.flash){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  }
+  requestAnimationFrame(step);
+}
+
+/* ---------- Schwebende Partikel ---------- */
+(function initParticles(){
+  const layer = document.getElementById('particles');
+  const colors = ['#ff7a1a','#37b6ff','#9b4dff','#ffd84d','#ff4d5e'];
+  for(let i=0;i<28;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = 2 + Math.random()*3;
+    p.style.width = size+'px'; p.style.height = size+'px';
+    p.style.left = Math.random()*100 + 'vw';
+    p.style.bottom = -(Math.random()*20) + 'px';
+    p.style.background = colors[Math.floor(Math.random()*colors.length)];
+    p.style.setProperty('--dx', (Math.random()*60-30)+'px');
+    p.style.animationDuration = (14 + Math.random()*16) + 's';
+    p.style.animationDelay = (Math.random()*20) + 's';
+    layer.appendChild(p);
+  }
+})();
+
+/* ---------- Sound (Web Audio, keine externen Dateien) ---------- */
+let audioCtx;
+function beep(freq, duration, type='sine', gain=0.05, delay=0){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    g.gain.value = gain;
+    osc.connect(g); g.connect(audioCtx.destination);
+    const t = audioCtx.currentTime + delay;
+    osc.start(t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.stop(t + duration + 0.02);
+  }catch(e){}
+}
+function playRevealSound(rarityId){
+  if(rarityId === 'gold'){ [660,880,1100,1400].forEach((f,i)=>beep(f,0.5,'triangle',0.06,i*0.09)); }
+  else if(rarityId === 'covert'){ [520,780,1040].forEach((f,i)=>beep(f,0.4,'triangle',0.05,i*0.08)); }
+  else if(rarityId === 'classified'){ beep(500,0.3,'triangle',0.05); beep(700,0.25,'triangle',0.04,0.08); }
+  else { beep(340,0.15,'sine',0.03); }
+}
+
+/* ---------- Render ---------- */
+function renderBalance(){ animateNumber(document.getElementById('balance-val'), balance, {flash:true}); }
+
+function renderStats(){
+  animateNumber(document.getElementById('stat-opened'), stats.opened);
+  document.getElementById('stat-best').textContent = stats.best ? stats.best.name : '—';
+  document.getElementById('stat-best').style.color = stats.best ? stats.best.color : 'var(--text)';
+  animateNumber(document.getElementById('stat-totalwon'), stats.totalWon, {flash:true});
+  const invVal = inventory.reduce((s,i)=>s+i.value,0);
+  animateNumber(document.getElementById('stat-invval'), invVal);
+  animateNumber(document.getElementById('inv-total-val'), invVal);
+}
+
+function caseBoxIcon(color){
+  return `<svg class="case-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="7" y="13" width="50" height="40" rx="5" fill="#12151b" stroke="${color}" stroke-width="2.4"/>
+    <rect x="7" y="13" width="50" height="11" fill="${color}" opacity="0.28"/>
+    <rect x="7" y="13" width="50" height="40" rx="5" fill="url(#g)" opacity="0.5"/>
+    <circle cx="32" cy="35" r="10" stroke="${color}" stroke-width="2.4"/>
+    <path d="M26.5 35l4 4L38 30" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="white" stop-opacity="0.05"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient></defs>
+  </svg>`;
+}
+
+function renderCaseGrid(){
+  const grid = document.getElementById('case-grid');
+  grid.innerHTML = '';
+  CASES.forEach((c, idx) => {
+    const card = document.createElement('div');
+    card.className = 'case-card' + (c.id === activeCase.id ? ' active' : '');
+    card.style.setProperty('--case-color', c.color);
+    card.style.setProperty('--i', idx);
+    card.innerHTML = `
+      ${caseBoxIcon(c.color)}
+      <div class="case-tag">${c.tag}</div>
+      <div class="case-name">${c.name}</div>
+      <div class="case-price">${fmt(c.price)} Coins</div>
+    `;
+    card.addEventListener('click', () => { activeCase = c; renderCaseGrid(); renderOpener(); });
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const rx = ((e.clientY - r.top)/r.height - 0.5) * -8;
+      const ry = ((e.clientX - r.left)/r.width - 0.5) * 8;
+      card.style.transform = `translateY(-6px) scale(1.015) rotateX(${rx}deg) rotateY(${ry}deg)`;
+    });
+    card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+    grid.appendChild(card);
+  });
+}
+
+function poolAsList(p){ return Object.entries(p).flatMap(([rid, items]) => items.map(it => ({...it, rarityId:rid}))); }
+
+function renderOdds(){
+  const table = document.getElementById('odds-table');
+  table.innerHTML = RARITIES.map(r => `
+    <div class="odds-row">
+      <span class="odds-swatch" style="background:${r.color}"></span>
+      <span class="odds-name">${r.name}</span>
+      <div class="odds-bar-wrap"><div class="odds-bar" style="width:${Math.min(r.weight*2.4,100)}%; background:${r.color}"></div></div>
+      <span class="odds-pct">${r.weight}%</span>
+    </div>
+  `).join('');
+}
+
+function renderOpener(){
+  document.getElementById('opener').style.setProperty('--case-color', activeCase.color);
+  document.getElementById('opener-title').textContent = activeCase.name;
+  document.getElementById('opener-price').textContent = fmt(activeCase.price) + ' Coins pro Öffnung';
+  document.getElementById('result-banner').classList.remove('show');
+  document.getElementById('spinner-frame').classList.remove('pulse-legendary');
+  buildIdleTrack();
+  renderOdds();
+}
+
+function buildIdleTrack(){
+  const track = document.getElementById('spinner-track');
+  track.style.transition = 'none';
+  track.style.transform = 'translateX(0)';
+  const list = poolAsList(activeCase.pool);
+  const shown = Array.from({length: 10}, () => list[Math.floor(Math.random()*list.length)]);
+  track.innerHTML = shown.map(itemHtml).join('');
+}
+function itemHtml(item){
+  return `<div class="spin-item" style="--item-color:${item.color}">${item.icon}<div class="n">${item.name}</div></div>`;
+}
+
+function pickWeightedRarity(){
+  const total = RARITIES.reduce((s,r)=>s+r.weight,0);
+  let roll = Math.random()*total;
+  for(const r of RARITIES){ if(roll < r.weight) return r.id; roll -= r.weight; }
+  return RARITIES[0].id;
+}
+
+function spawnSparks(container, color, count){
+  for(let i=0;i<count;i++){
+    const s = document.createElement('div');
+    s.className = 'spark';
+    const size = 3 + Math.random()*4;
+    s.style.width = size+'px'; s.style.height = size+'px';
+    s.style.background = color;
+    s.style.left = '50%'; s.style.top = '50%';
+    s.style.opacity = '1';
+    s.style.transition = 'transform 0.7s cubic-bezier(.2,.7,.3,1), opacity 0.7s ease';
+    container.appendChild(s);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 40 + Math.random()*70;
+    requestAnimationFrame(()=>{
+      s.style.transform = `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px)`;
+      s.style.opacity = '0';
+    });
+    setTimeout(()=>s.remove(), 750);
+  }
+}
+
+function openCase(){
+  if(spinning) return;
+  if(balance < activeCase.price){ alert('Nicht genug Coins für diese Case.'); return; }
+  spinning = true;
+  document.getElementById('open-btn').disabled = true;
+  document.getElementById('result-banner').classList.remove('show');
+  document.getElementById('spinner-frame').classList.remove('pulse-legendary');
+
+  balance -= activeCase.price;
+  renderBalance(); saveState();
+  beep(220,0.15,'square',0.02);
+
+  const pool_ = activeCase.pool;
+  const rarityId = pickWeightedRarity();
+  const options = pool_[rarityId];
+  const won = options[Math.floor(Math.random()*options.length)];
+
+  const fullList = poolAsList(pool_);
+  const stripLen = 46;
+  const winIndex = stripLen - 4;
+  const strip = Array.from({length: stripLen}, (_, i) => i === winIndex ? won : fullList[Math.floor(Math.random()*fullList.length)]);
+
+  const track = document.getElementById('spinner-track');
+  track.style.transition = 'none';
+  track.style.transform = 'translateX(0)';
+  track.innerHTML = strip.map(itemHtml).join('');
+
+  const itemWidth = 144;
+  const frameWidth = document.querySelector('.spinner-frame').offsetWidth;
+  const targetX = -(winIndex*itemWidth - frameWidth/2 + itemWidth/2) + (Math.random()*36 - 18);
+
+  requestAnimationFrame(() => {
+    track.style.transition = 'transform 4.4s cubic-bezier(0.12, 0.85, 0.1, 1)';
+    track.style.transform = `translateX(${targetX}px)`;
+  });
+
+  setTimeout(() => {
+    inventory.unshift(won);
+    stats.opened += 1;
+    stats.totalWon += won.value;
+    if(!stats.best || won.value > stats.best.value) stats.best = won;
+    saveState();
+    renderInventory();
+    renderStats();
+    showResult(won, rarityId);
+    document.getElementById('open-btn').disabled = false;
+    spinning = false;
+  }, 4500);
+}
+
+function showResult(item, rarityId){
+  const banner = document.getElementById('result-banner');
+  banner.style.borderColor = item.color;
+  banner.innerHTML = `${item.icon}<div><div class="rb-title">${item.name}</div>
+    <div class="rb-rarity" style="color:${item.color}">${RARITIES.find(r=>r.id===item.rarity).name} · ${fmt(item.value)} Coins Wert</div></div>`;
+  banner.classList.add('show');
+  playRevealSound(rarityId);
+  if(rarityId === 'gold' || rarityId === 'covert'){
+    document.getElementById('spinner-frame').classList.add('pulse-legendary');
+    spawnSparks(banner, item.color, rarityId === 'gold' ? 24 : 14);
+  }
+}
+
+function renderInventory(){
+  const grid = document.getElementById('inv-grid');
+  if(inventory.length === 0){
+    grid.innerHTML = '<div class="empty-note">Noch keine Items — öffne eine Case!</div>';
+    return;
+  }
+  grid.innerHTML = inventory.map((item, idx) => `
+    <div class="inv-item" style="--item-color:${item.color}; --i:${Math.min(idx,12)}">
+      ${item.icon}
+      <div class="n">${item.name}</div>
+      <div class="v">${fmt(item.value)} Coins</div>
+      <button class="sell-btn" data-idx="${idx}">Verkaufen</button>
+    </div>
+  `).join('');
+}
+
+document.getElementById('inv-grid').addEventListener('click', e => {
+  const btn = e.target.closest('.sell-btn');
+  if(!btn) return;
+  const idx = parseInt(btn.dataset.idx, 10);
+  const item = inventory[idx];
+  if(!item) return;
+  balance += item.value;
+  inventory.splice(idx, 1);
+  saveState(); renderBalance(); renderInventory(); renderStats();
+});
+
+document.getElementById('sell-all-btn').addEventListener('click', () => {
+  if(inventory.length === 0) return;
+  const total = inventory.reduce((s,i)=>s+i.value,0);
+  balance += total;
+  inventory = [];
+  saveState(); renderBalance(); renderInventory(); renderStats();
+});
+
+document.getElementById('open-btn').addEventListener('click', function(e){
+  const rect = this.getBoundingClientRect();
+  const r = document.createElement('span');
+  r.className = 'ripple';
+  const size = Math.max(rect.width, rect.height) * 1.4;
+  r.style.width = r.style.height = size+'px';
+  r.style.left = (e.clientX - rect.left - size/2) + 'px';
+  r.style.top = (e.clientY - rect.top - size/2) + 'px';
+  this.appendChild(r);
+  setTimeout(()=>r.remove(), 600);
+  openCase();
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if(confirm('Guthaben, Inventar und Statistiken wirklich zurücksetzen?')){
+    balance = 10000; inventory = []; stats = {opened:0, best:null, totalWon:0};
+    saveState(); renderBalance(); renderInventory(); renderOpener(); renderStats();
+  }
+});
+
+/* Init */
+renderBalance();
+renderCaseGrid();
+renderOpener();
+renderInventory();
+renderStats();
+</script>
 </body>
 </html>
